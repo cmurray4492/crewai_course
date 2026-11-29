@@ -1,20 +1,19 @@
 import os
 
+# --- PRE-IMPORT GUARD ---
+os.environ["OTEL_SDK_DISABLED"] = "true"
+os.environ["CREWAI_TELEMETRY_OPT_OUT"] = "true"
+os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
+
 from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, crew, task
 from tools import search_tool
 
 
-# ---- PRE-IMPORT GUARD -----
-os.environ["OTEL_SDK_DISABLED"] = "true"
-os.environ["CREWAI_TELEMETRY_OPT_OUT"] = "true"
-os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
-
-
 @CrewBase
 class ResearchCrew:
     agents_config = "config/agents.yaml"
-    tasks_config = "config/agents.yaml"
+    tasks_config = "config/tasks.yaml"
 
     @agent
     def researcher(self) -> Agent:
@@ -37,11 +36,11 @@ class ResearchCrew:
 
     @task
     def research_task(self) -> Task:
-        return Task(config=self.task_config["research_task"])
+        return Task(config=self.tasks_config["research_task"])
 
     @task
     def analysis_task(self) -> Task:
-        return Task(config=self.tasks_config("analysis_task"))
+        return Task(config=self.tasks_config["analysis_task"])
 
     @crew
     def crew(self) -> Crew:

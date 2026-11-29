@@ -1,0 +1,9 @@
+{
+  "execution_id": "e11e77ef-e835-4f87-8ef3-6fe7386f1eed",
+  "tier": "ephemeral",
+  "started_at": "2026-11-29T22:05:57.593+00:00",
+  "finished_at": "2026-11-29T22:07:44.639+00:00",
+  "recorded_at": "2026-11-29T22:07:49.723+00:00",
+  "amp_base_url": "https://app.crewai.com",
+  "trace_url": "https://app.crewai.com/crewai_plus/ephemeral_traces/e11e77ef-e835-4f87-8ef3-6fe7386f1eed"
+}
