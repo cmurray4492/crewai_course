@@ -32,3 +32,8 @@ build/
 *.egg-info/
 
 *.pdf
+# Local env / secrets
+.env
+
+# CrewAI run metadata (rewritten on every run)
+.crewai/

@@ -1,33 +1,41 @@
+import bootstrap  # noqa: F401  (must come before any crewai import)
+
+import logging
 import os
 
-# --- PRE-IMPORT GUARD ---
-os.environ["OTEL_SDK_DISABLED"] = "true"
-os.environ["CREWAI_TELEMETRY_OPT_OUT"] = "true"
-os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
-
 import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
+
 from crew import ResearchCrew
-from fpdf import FPDF
-from dotenv import load_dotenv
+from pdf_report import markdown_to_pdf
 
-load_dotenv()
+REQUIRED_KEYS = ("OPENAI_API_KEY", "SERPER_API_KEY")
 
-# Key Mapping
-for key in ["OPENAI_API_KEY", "SERPER_API_KEY"]:
-    if key in st.secrets:
-        os.environ[key] = st.secrets[key]
+logger = logging.getLogger(__name__)
 
 
-def create_pdf(text):
-    pdf = FPDF()
-    pdf.add_page()
-    pdf.set_font("helvetica", size=12)
-    clean_text = text.encode("latin-1", "replace").decode("latin-1")
-    pdf.multi_cell(0, 10, text=clean_text)
-    return pdf.output()
+def load_secrets_into_env() -> None:
+    """Copy API keys from .streamlit/secrets.toml over any .env values.
+
+    The secrets file is optional: without it, keys come from .env alone.
+    """
+    try:
+        for key in REQUIRED_KEYS:
+            if key in st.secrets:
+                os.environ[key] = st.secrets[key]
+    except StreamlitSecretNotFoundError:
+        pass
+
+
+@st.cache_data(max_entries=20)
+def build_pdf(report: str) -> bytes:
+    return markdown_to_pdf(report)
 
 
 st.set_page_config(page_title="AI Research Pro", layout="wide")
+load_secrets_into_env()
+st.session_state.setdefault("report", None)
+
 st.title("🤖 Agentic Research Newsroom")
 
 topic = st.text_input(
@@ -35,26 +43,35 @@ topic = st.text_input(
 )
 
 if st.button("Run Agents"):
-    if not topic:
+    missing = [key for key in REQUIRED_KEYS if not os.getenv(key)]
+    if not topic.strip():
         st.warning("Please enter a research topic.")
-    elif not os.getenv("OPENAI_API_KEY") or not os.getenv("SERPER_API_KEY"):
-        st.error("Missing API Keys! Check your secrets.toml or .env.")
+    elif missing:
+        st.error(
+            f"Missing API keys: {', '.join(missing)}. "
+            "Add them to .streamlit/secrets.toml or .env."
+        )
     else:
         with st.status("🛠️ Agents are collaborating...", expanded=True) as status:
             try:
-                result = ResearchCrew().crew().kickoff(inputs={"topic": topic})
-                report_content = str(result.raw)
+                result = ResearchCrew().crew().kickoff(inputs={"topic": topic.strip()})
+            except Exception as e:
+                logger.exception("Crew run failed for topic %r", topic)
+                status.update(label="❌ The agents hit an error", state="error", expanded=True)
+                st.exception(e)
+            else:
+                # Kept in session state so the report survives later reruns,
+                # e.g. when the user changes the topic text.
+                st.session_state.report = str(result.raw)
                 status.update(label="✅ Success!", state="complete", expanded=False)
 
-                st.subheader("Final Report")
-                st.markdown(report_content)
-
-                pdf_bytes = create_pdf(report_content)
-                st.download_button(
-                    label="📥 Download PDF",
-                    data=bytes(pdf_bytes),
-                    file_name="research_report.pdf",
-                    mime="application/pdf",
-                )
-            except Exception as e:
-                st.error(f"Error: {e}")
+if report := st.session_state.report:
+    st.subheader("Final Report")
+    st.markdown(report)
+    st.download_button(
+        label="📥 Download PDF",
+        data=build_pdf(report),
+        file_name="research_report.pdf",
+        mime="application/pdf",
+        on_click="ignore",  # download without rerunning the app
+    )

@@ -1,18 +1,24 @@
 research_task:
   description: >
-    Conduct research about {topic}. 
-    Use the search tool for web data. 
-    Validate all data points against the current date provided in your context.
+    Conduct research about {topic}.
+    Use the search tool for web data, preferring recent and authoritative
+    sources. Validate all data points against the current date provided in
+    your context, and discard anything outdated.
   expected_output: >
-    A list of 10 bullet points covering the most relevant info.
+    A list of 10 bullet points covering the most relevant info. Each bullet
+    states one finding, its date where known, and the source URL it came from.
   agent: researcher
 
 analysis_task:
   description: >
-    Review research findings and create a detailed markdown report.
-    Format the header with the full current date provided by your system.
+    Review the research findings and create a detailed markdown report on
+    {topic}. Start with a header containing the full current date provided
+    by your system, then an executive summary of 3-5 sentences, then sections
+    grouping the findings by theme, and finish with a "Sources" list of the
+    URLs cited. Keep it to roughly 600-1000 words.
   expected_output: >
-    A fully fledged markdown report with main topics and a clear date header.
+    A markdown report with a dated header, an executive summary, themed
+    sections, and a sources list.
   agent: analyst
-
-  
+  context:
+    - research_task

@@ -1,5 +1,5 @@
 from crewai_tools import SerperDevTool
 
-# Initialize the search tool
-# This will look for SERPER_API_KEY in your environment/secrets
+# Reads SERPER_API_KEY from the environment, which is populated from .env
+# (bootstrap.py) or .streamlit/secrets.toml (streamlit_app.py).
 search_tool = SerperDevTool()
